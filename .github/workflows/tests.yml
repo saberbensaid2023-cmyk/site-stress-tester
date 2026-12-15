@@ -13,4 +13,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: bash -n scripts/termux-setup.sh\n      - run: PYTHONPATH=. pytest -q
+      - run: bash -n scripts/termux-setup.sh
+      - run: PYTHONPATH=. pytest -q
