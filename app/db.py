@@ -49,3 +49,13 @@ def latest_job(chat_id: int):
 def active_jobs():
     with connect() as db:
         return db.execute("SELECT COUNT(*) FROM jobs WHERE status='running'").fetchone()[0]
+
+
+def mark_interrupted_jobs():
+    """Close jobs left running by a stopped or crashed bot process."""
+    with connect() as db:
+        db.execute(
+            "UPDATE jobs SET status='interrupted', "
+            "report='توقف البوت قبل تسجيل نتيجة المهمة؛ لم يكتمل الاختبار.' "
+            "WHERE status='running'"
+        )
