@@ -84,6 +84,8 @@ async def handle_update(update: dict, client) -> None:
                 raise ValueError("أكد الإذن أولاً باستخدام /authorize example.com.")
             if chat_id in running_chats or db.active_jobs():
                 raise ValueError("يوجد اختبار جارٍ حالياً. انتظر حتى ينتهي.")
+            if ".blogspot." in domain:
+                raise ValueError("هذا النطاق مستضاف على Blogger. لا يمكن تشغيل اختبار مجدول كبير عليه من هذا البوت؛ استخدم /plan لحساب المعدل فقط، أو اختبر بيئة تجريبية تملك بنيتها التحتية وموافقة مزودها.")
             validate_public_domain(domain)
             running_chats.add(chat_id)
             stop_event = asyncio.Event()
@@ -109,7 +111,7 @@ async def handle_update(update: dict, client) -> None:
             db.save_challenge(chat_id, domain, "telegram-self-attestation")
             db.mark_verified(chat_id, domain)
             await telegram_send(client, chat_id,
-                f"تم تسجيل تأكيدك بأنك تملك {domain} أو لديك إذن من مالكه لاختباره. استخدم /test {domain}.")
+                f"تم تسجيل إقرارك فقط بشأن الإذن للنطاق {domain}؛ هذا ليس تحققاً تقنياً من الملكية أو موافقة مزود الاستضافة. الاختبار محدود، ولا تستخدمه إلا ضمن إذن صريح.")
         except Exception as exc:
             await telegram_send(client, chat_id, str(exc))
     elif command == "/test" and len(parts) == 2:
