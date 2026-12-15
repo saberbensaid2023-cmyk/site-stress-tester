@@ -60,7 +60,7 @@ async def handle_update(update: dict, client) -> None:
             "/authorize example.com — تأكيد أنك تملك الموقع أو لديك إذن باختباره\\n"
             "/test example.com — اختبار محدود لمدة 70 ثانية\\n"
             "/plan 50000 24 — حساب الخطة فقط\\n"
-            "/testplan example.com 50000 24 — اختبار HTTP متدرج مباشر (بموافقة الاستضافة)\\n"
+            "/testplan example.com 50000 24 — اختبار متدرج لنطاق مستضاف ذاتياً وبموافقة مزوده؛ ليس لـBlogger\\n"
             "/stop — إيقاف الاختبار المجدول\\n"
             "/status — آخر نتيجة")
     elif command == "/plan" and len(parts) == 3:
