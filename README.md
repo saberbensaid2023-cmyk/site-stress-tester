@@ -1,34 +1,35 @@
 # Site Stress Tester
 
-Telegram bot for authorized website load testing. Domain ownership is proven with a DNS TXT record before a test can run.
+Telegram bot for permission-based website performance testing. A customer must prove control of a domain with a DNS TXT challenge before the bot can run a test.
 
 ## Current implementation
 
-- Telegram webhook with `/start`, `/verify`, `/confirm`, `/test`, and `/status`.
-- HTTPS homepage check only.
+- Telegram webhook commands: `/start`, `/verify`, `/confirm`, `/test`, and `/status`.
+- HTTPS homepage request only.
 - DNS ownership proof and public-address validation.
-- Current generator profile: **1 request/second for 60 seconds, up to 5 virtual users**.
-- A single Render web service and one k6 generator.
+- Conservative first-stage k6 profile: **up to 5 virtual users for 70 seconds**, with a random 6–70 second think-time between requests.
+- One Render web service and one local k6 generator.
 
-This is a small validation build. It is **not** a 10,000–50,000 public-IP network and must not be marketed as one.
+This is a small validation build. It is **not** a distributed load-testing fleet and must not be marketed as having 10,000, 50,000, or 1,000,000 sessions/IPs.
 
-## Product target (not yet provisioned)
+## Capacity roadmap
 
-The intended product roadmap is documented in [docs/scale-plan.md](docs/scale-plan.md). It covers staged 10k/30k/50k session tests, 6–70 second variable session dwell, controlled worker fleets, and IP inventory accounting for authorized cloud egress addresses.
+The long-term planning target is up to **1,000,000 simulated sessions in a 24-hour test window**. This is a target for staged engineering and acceptance testing, not current capacity. Daily session count, concurrent users, arrival rate, request rate, test duration, and unique source IP count are different measurements.
 
-**No 10k–50k IP pool currently exists.** Unique public IPs require separately provisioned, documented cloud egress addresses; rotating anonymous/residential proxies is not part of this design. A test must stop if it cannot meet the customer's approved scope and infrastructure limits.
+See [docs/scale-plan.md](docs/scale-plan.md) for the architecture, phased rollout, safeguards, and IP inventory requirements. No large-scale worker fleet or unique-IP pool currently exists.
 
 ## Advertising tests
 
-The service may test page performance and the loading/rendering of approved test-ad units or sandbox creatives. It does not automate clicks, impressions, or revenue generation on live paid ads. Revenue comparisons must use real reporting data supplied by the ad platforms.
+The service can measure page performance and load approved sandbox creatives or publisher test-mode ad units. It does not automate clicks or paid impressions on live ads, and it does not fabricate revenue. Revenue comparisons must use real reporting data supplied by the ad platforms.
 
 ## Safety and scope
 
 - Only domains the customer owns or is explicitly authorized in writing to test.
 - DNS ownership proof is required for every domain.
-- No stealth, CAPTCHA bypass, proxy rotation, or evasion of rate limits.
+- No stealth, CAPTCHA bypass, anonymous/residential proxy rotation, or evasion of rate limits.
 - Tests require an agreed target, time window, request rate, concurrency ceiling, and stop conditions.
-- Never run a high-volume test against a production site without provider approval and monitoring.
+- Never run a high-volume test against production without provider approval and monitoring.
+- The current profile remains deliberately small until staging tests and operational safeguards are validated.
 
 ## Deploy
 
