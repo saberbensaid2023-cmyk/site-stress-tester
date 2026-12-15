@@ -31,6 +31,28 @@ The bot uses Telegram long polling, so you do not need a public server or webhoo
 
 The database is stored locally in `./data/jobs.sqlite3`. Back up the `data` folder if you want to keep verification and test history.
 
+## Android phone mode (Termux)
+
+A lightweight polling mode is included for Android. Install Termux from its official F-Droid or GitHub distribution, then run:
+
+```bash
+pkg update -y
+pkg install python git -y
+git clone https://github.com/saberbensaid2023-cmyk/site-stress-tester.git
+cd site-stress-tester
+pip install -r requirements-android.txt
+cp .env.example .env
+nano .env
+```
+
+In the editor, put your Telegram token after `TELEGRAM_BOT_TOKEN=`, save with Ctrl+O, Enter, then exit with Ctrl+X. Keep the token private. Start the bot with:
+
+```bash
+python -m app.polling
+```
+
+Leave Termux running. Android may stop background processes to save battery, so this phone-only mode is not guaranteed to stay online 24/7. Do not share your bot token in chat or screenshots.
+
 ## Bot commands
 
 - `/start` — instructions.
