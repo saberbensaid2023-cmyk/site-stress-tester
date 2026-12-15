@@ -1,8 +1,6 @@
 import asyncio
 import secrets
 
-import dns.resolver
-
 from . import db
 from .config import settings
 from .loadtest import run_test
@@ -43,31 +41,16 @@ async def handle_update(update: dict, client) -> None:
     if command == "/start":
         await telegram_send(client, chat_id,
             "بوت اختبار محدود للمواقع التي تملكها أو لديك إذن مكتوب لاختبارها.\n"
-            "/verify example.com — إنشاء رمز DNS\n/confirm example.com — تأكيد الملكية\n"
+            "/authorize example.com — تأكيد أنك تملك الموقع أو لديك إذن باختباره\n"
             "/test example.com — اختبار محدود لمدة 70 ثانية\n/status — آخر نتيجة")
-    elif command == "/verify" and len(parts) == 2:
+    elif command == "/authorize" and len(parts) == 2:
         try:
             domain = normalize_domain(parts[1])
             validate_public_domain(domain)
-            token = "site-stress-verification=" + secrets.token_urlsafe(24)
-            db.save_challenge(chat_id, domain, token)
-            await telegram_send(client, chat_id,
-                f"أضف سجل TXT ثم نفّذ /confirm {domain}\nالاسم: _site-stress.{domain}\nالقيمة: {token}")
-        except Exception as exc:
-            await telegram_send(client, chat_id, str(exc))
-    elif command == "/confirm" and len(parts) == 2:
-        try:
-            domain = normalize_domain(parts[1])
-            record = db.get_domain(chat_id, domain)
-            if not record:
-                raise ValueError("أنشئ رمز التحقق أولاً باستخدام /verify.")
-            answers = dns.resolver.resolve(f"_site-stress.{domain}", "TXT", lifetime=6)
-            found = any(record["token"] in b"".join(item.strings).decode("utf-8", errors="ignore")
-                        for item in answers)
-            if not found:
-                raise ValueError("لم أجد رمز TXT بعد. تحقق من الاسم والقيمة وانتظر انتشار DNS.")
+            db.save_challenge(chat_id, domain, "telegram-self-attestation")
             db.mark_verified(chat_id, domain)
-            await telegram_send(client, chat_id, f"تم إثبات ملكية {domain}. استخدم /test {domain}.")
+            await telegram_send(client, chat_id,
+                f"تم تسجيل تأكيدك بأنك تملك {domain} أو لديك إذن من مالكه لاختباره. استخدم /test {domain}.")
         except Exception as exc:
             await telegram_send(client, chat_id, str(exc))
     elif command == "/test" and len(parts) == 2:
@@ -75,7 +58,7 @@ async def handle_update(update: dict, client) -> None:
             domain = normalize_domain(parts[1])
             record = db.get_domain(chat_id, domain)
             if not record or not record["verified"]:
-                raise ValueError("أثبت ملكية النطاق أولاً باستخدام /verify ثم /confirm.")
+                raise ValueError("أكد الإذن أولاً باستخدام /authorize example.com.")
             if chat_id in running_chats or db.active_jobs():
                 raise ValueError("يوجد اختبار جارٍ حالياً. انتظر حتى ينتهي.")
             validate_public_domain(domain)
