@@ -29,7 +29,7 @@ export default function () {
   });
   check(response, {
     'HTTP response received': (r) => r.status > 0,
-    'server returned success': (r) => r.status >= 200 && r.status < 500,
+    'server returned success': (r) => r.status >= 200 && r.status < 400,
   });
   // Simulated user think-time; not an ad click or ad impression generator.
   sleep(6 + Math.random() * 64);
