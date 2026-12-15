@@ -5,7 +5,7 @@ import httpx
 
 from . import db
 from .config import settings
-from .main import handle_update
+from .phone_bot import handle_update
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("site-stress-tester")
@@ -20,12 +20,10 @@ async def run() -> None:
     timeout = httpx.Timeout(35.0, connect=10.0)
 
     async with httpx.AsyncClient(timeout=timeout) as client:
-        # Long polling and webhooks cannot be active at the same time.
         response = await client.post(f"{api}/deleteWebhook", json={"drop_pending_updates": False})
         response.raise_for_status()
-        payload = response.json()
-        if not payload.get("ok"):
-            raise RuntimeError(f"تعذر تفعيل polling: {payload}")
+        if not response.json().get("ok"):
+            raise RuntimeError("تعذر تفعيل Telegram polling.")
 
         db.init_db()
         offset = 0
@@ -35,17 +33,16 @@ async def run() -> None:
             try:
                 response = await client.get(
                     f"{api}/getUpdates",
-                    params={"timeout": 25, "offset": offset, "allowed_updates": '["message","edited_message"]'},
+                    params={"timeout": 25, "offset": offset,
+                            "allowed_updates": '["message","edited_message"]'},
                 )
                 response.raise_for_status()
                 payload = response.json()
                 if not payload.get("ok"):
                     raise RuntimeError(str(payload))
-
                 for update in payload.get("result", []):
                     offset = max(offset, int(update["update_id"]) + 1)
-                    await handle_update(update)
-
+                    await handle_update(update, client)
             except asyncio.CancelledError:
                 raise
             except (httpx.HTTPError, RuntimeError, ValueError) as exc:
