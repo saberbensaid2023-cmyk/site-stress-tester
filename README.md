@@ -25,8 +25,11 @@ The exact folder may differ if you cloned the repository elsewhere. The local `.
 ## Commands
 
 - `/start` — show instructions.
-- `/authorize example.com` — record your self-attestation that you own the domain or have permission. This is not independent proof of ownership.
+- `/authorize example.com` — record your statement that you have permission. This is not technical proof of ownership or hosting-provider approval.
 - `/test example.com` — run the conservative 70-second homepage diagnostic.
+- `/plan 50000 24` — calculate an HTTP request schedule only; sends no traffic.
+- `/testplan example.com 50000 24` — paced HTTP diagnostic for a self-hosted target only, and only with explicit hosting-provider approval. Blogger-hosted `blogspot.*` domains are blocked.
+- `/stop` — stop a running scheduled diagnostic.
 - `/status` — show the latest result.
 
 ## Current safety limits
