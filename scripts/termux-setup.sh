@@ -13,7 +13,6 @@ else
 fi
 cd "$PROJECT"
 
-python -m pip install --upgrade pip
 python -m pip install -r requirements-android.txt
 
 if [ -z "${TELEGRAM_BOT_TOKEN:-}" ]; then
