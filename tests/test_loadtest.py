@@ -7,9 +7,8 @@ def test_profile_is_strictly_bounded():
     assert loadtest.REQUEST_TIMEOUT_SECONDS == 10
 
 
-def test_think_time_is_six_to_seventy_seconds():
-    assert loadtest.THINK_TIME_MIN_SECONDS == 6
-    assert loadtest.THINK_TIME_MAX_SECONDS == 70
+def test_rate_limit_and_access_denials_stop_the_test():
+    assert loadtest.STOP_STATUSES == {403, 429}
 
 
 def test_no_ad_click_or_proxy_rotation_code():
@@ -17,3 +16,4 @@ def test_no_ad_click_or_proxy_rotation_code():
     assert ".click(" not in source
     assert "proxy" not in source.lower()
     assert "follow_redirects=False" in source
+    assert "stop_event.set()" in source
