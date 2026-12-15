@@ -2,7 +2,11 @@
 
 ## Goal
 
-Build a paid, permission-based website performance testing service. The customer enters a domain, proves control, selects a test profile, and receives a report. The roadmap target profiles are 10,000, 30,000, and 50,000 simulated sessions. These are future targets; they are not available in the current single-generator deployment.
+Build a paid, permission-based website performance testing service. The customer enters a domain, proves control, selects a test profile, and receives a report.
+
+The long-term throughput target is **up to 1,000,000 simulated sessions per 24-hour test window**. This is a roadmap target, not a currently available capacity claim. Milestone profiles are 10,000, 30,000, 50,000, 100,000, 500,000, and 1,000,000 sessions per day. Each profile must be enabled only after measured staging acceptance tests and infrastructure approval.
+
+Daily session count, concurrent sessions, arrival rate, request rate, duration, and unique egress IP count are separate quantities and must be displayed separately. A million sessions per day does not mean a million concurrent sessions or a million unique IP addresses.
 
 ## Session behavior
 
@@ -13,7 +17,7 @@ Build a paid, permission-based website performance testing service. The customer
 
 ## IP address accounting
 
-The requested target is 10k/30k/50k distinct public source IPs, with no reuse across completed test runs. This requires an explicitly provisioned fleet of cloud workers with documented static egress addresses and provider permission for load testing.
+The requested target is distinct public source IPs, with no reuse across completed test runs. The first rollout target is to validate a small, explicitly provisioned fleet; higher IP counts require dedicated cloud workers with documented static egress addresses and provider permission for load testing.
 
 Required inventory fields:
 - provider and region;
@@ -58,7 +62,7 @@ Add queue-backed jobs, a bounded worker, customer-configurable low/medium profil
 Provision a small number of dedicated cloud workers with static egress IPs. Validate inventory reservation, uniqueness, monitoring, and stop behavior.
 
 ### Phase 3 — capacity expansion
-Increase worker count only after provider approval, measured capacity tests, budget approval, and successful safety checks. 10k/30k/50k are acceptance targets, not default launch settings.
+Increase worker count only after provider approval, measured capacity tests, budget approval, and successful safety checks. The daily session milestones (10k through 1m) are acceptance targets, not default launch settings.
 
 ## Advertising measurement
 
@@ -74,4 +78,4 @@ Not included:
 
 ## Launch gate
 
-Do not advertise or enable 10k/30k/50k capacity until the worker fleet, unique egress inventory, queue, monitoring, provider approval, and staging validation have all been demonstrated with recorded test evidence.
+Do not advertise or enable any high-volume capacity until the worker fleet, unique egress inventory, queue, monitoring, provider approval, and staging validation have all been demonstrated with recorded test evidence.
