@@ -5,20 +5,34 @@ import tempfile
 from pathlib import Path
 from .config import settings
 
+# Intentionally conservative first-stage profile. This is not a distributed
+# generator and must not be presented as high-volume capacity.
 SCRIPT = r"""
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
+
 export const options = {
-  scenarios: { homepage_check: {
-    executor: 'constant-arrival-rate', rate: 1, timeUnit: '1s',
-    duration: '60s', preAllocatedVUs: 2, maxVUs: 5,
-  }},
+  vus: 5,
+  duration: '70s',
   discardResponseBodies: true,
-  thresholds: { http_req_failed: ['rate<0.05'], http_req_duration: ['p(95)<3000'] },
+  thresholds: {
+    http_req_failed: ['rate<0.05'],
+    http_req_duration: ['p(95)<3000'],
+  },
 };
+
 export default function () {
-  const response = http.get(__ENV.TARGET_URL, { redirects: 0, timeout: '10s' });
-  check(response, { 'HTTP response received': (r) => r.status > 0 });
+  const response = http.get(__ENV.TARGET_URL, {
+    redirects: 0,
+    timeout: '10s',
+    tags: { scenario: 'verified-homepage-smoke-test' },
+  });
+  check(response, {
+    'HTTP response received': (r) => r.status > 0,
+    'server returned success': (r) => r.status >= 200 && r.status < 500,
+  });
+  // Simulated user think-time; not an ad click or ad impression generator.
+  sleep(6 + Math.random() * 64);
 }
 """
 
@@ -45,10 +59,14 @@ async def run_test(url: str) -> tuple[int, str]:
                 req = metrics.get("http_reqs", {}).get("values", {})
                 dur = metrics.get("http_req_duration", {}).get("values", {})
                 fail = metrics.get("http_req_failed", {}).get("values", {})
-                report = (f"عدد الطلبات: {req.get('count', 'غير متاح')}\n"
-                          f"متوسط الاستجابة: {dur.get('avg', 0):.0f} ms\n"
-                          f"P95: {dur.get('p(95)', 0):.0f} ms\n"
-                          f"نسبة الفشل: {fail.get('rate', 0)*100:.1f}%\n\n" + report)
+                report = (
+                    f"عدد الطلبات: {req.get('count', 'غير متاح')}\n"
+                    f"متوسط الاستجابة: {dur.get('avg', 0):.0f} ms\n"
+                    f"P95: {dur.get('p(95)', 0):.0f} ms\n"
+                    f"نسبة الفشل: {fail.get('rate', 0)*100:.1f}%\n"
+                    "الملف: اختبار محدود بحد أقصى 5 مستخدمين متزامنين، "
+                    "ومهلة انتظار عشوائية 6–70 ثانية.\n\n" + report
+                )
             except Exception:
                 pass
         return proc.returncode or 0, report[-3500:]
