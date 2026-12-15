@@ -1,4 +1,5 @@
 import asyncio
+import random
 import statistics
 import time
 from collections import Counter
@@ -58,7 +59,7 @@ async def run_test(url: str) -> tuple[int, str]:
                 try:
                     await asyncio.wait_for(
                         stop_event.wait(),
-                        timeout=min(THINK_TIME_MAX_SECONDS, max(THINK_TIME_MIN_SECONDS, 6)),
+                        timeout=random.uniform(THINK_TIME_MIN_SECONDS, THINK_TIME_MAX_SECONDS),
                     )
                 except asyncio.TimeoutError:
                     pass
