@@ -1,72 +1,68 @@
 import asyncio
-import json
-import os
-import tempfile
-from pathlib import Path
-from .config import settings
+import random
+import statistics
+import time
 
-# Intentionally conservative first-stage profile. This is not a distributed
-# generator and must not be presented as high-volume capacity.
-SCRIPT = r"""
-import http from 'k6/http';
-import { check, sleep } from 'k6';
+import httpx
 
-export const options = {
-  vus: 5,
-  duration: '70s',
-  discardResponseBodies: true,
-  thresholds: {
-    http_req_failed: ['rate<0.05'],
-    http_req_duration: ['p(95)<3000'],
-  },
-};
+VIRTUAL_USERS = 5
+DURATION_SECONDS = 70
+THINK_TIME_MIN_SECONDS = 6
+THINK_TIME_MAX_SECONDS = 70
+REQUEST_TIMEOUT_SECONDS = 10
 
-export default function () {
-  const response = http.get(__ENV.TARGET_URL, {
-    redirects: 0,
-    timeout: '10s',
-    tags: { scenario: 'verified-homepage-smoke-test' },
-  });
-  check(response, {
-    'HTTP response received': (r) => r.status > 0,
-    'server returned success': (r) => r.status >= 200 && r.status < 400,
-  });
-  // Simulated user think-time; not an ad click or ad impression generator.
-  sleep(6 + Math.random() * 64);
-}
-"""
 
 async def run_test(url: str) -> tuple[int, str]:
-    with tempfile.TemporaryDirectory() as tmp:
-        script, summary = Path(tmp) / "test.js", Path(tmp) / "summary.json"
-        script.write_text(SCRIPT, encoding="utf-8")
-        env = os.environ.copy()
-        env["TARGET_URL"] = url
-        proc = await asyncio.create_subprocess_exec(
-            settings.k6_bin, "run", "--summary-export", str(summary), str(script),
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, env=env
-        )
-        try:
-            output, _ = await asyncio.wait_for(proc.communicate(), timeout=100)
-        except asyncio.TimeoutError:
-            proc.kill()
-            await proc.communicate()
-            return 124, "انتهت مهلة الاختبار؛ أوقف النظام العملية."
-        report = output.decode("utf-8", errors="replace")[-3000:]
-        if summary.exists():
-            try:
-                metrics = json.loads(summary.read_text(encoding="utf-8")).get("metrics", {})
-                req = metrics.get("http_reqs", {}).get("values", {})
-                dur = metrics.get("http_req_duration", {}).get("values", {})
-                fail = metrics.get("http_req_failed", {}).get("values", {})
-                report = (
-                    f"عدد الطلبات: {req.get('count', 'غير متاح')}\n"
-                    f"متوسط الاستجابة: {dur.get('avg', 0):.0f} ms\n"
-                    f"P95: {dur.get('p(95)', 0):.0f} ms\n"
-                    f"نسبة الفشل: {fail.get('rate', 0)*100:.1f}%\n"
-                    "الملف: اختبار محدود بحد أقصى 5 مستخدمين متزامنين، "
-                    "ومهلة انتظار عشوائية 6–70 ثانية.\n\n" + report
-                )
-            except Exception:
-                pass
-        return proc.returncode or 0, report[-3500:]
+    """Run a small, bounded homepage test against a verified domain."""
+    latencies: list[float] = []
+    requests = 0
+    failures = 0
+    deadline = time.monotonic() + DURATION_SECONDS
+
+    async with httpx.AsyncClient(
+        follow_redirects=False,
+        timeout=REQUEST_TIMEOUT_SECONDS,
+        headers={"User-Agent": "SiteStressTester/1.0 (authorized performance test)"},
+    ) as client:
+        async def virtual_user() -> None:
+            nonlocal requests, failures
+            while time.monotonic() < deadline:
+                started = time.monotonic()
+                try:
+                    response = await client.get(url)
+                    elapsed_ms = (time.monotonic() - started) * 1000
+                    latencies.append(elapsed_ms)
+                    requests += 1
+                    if not 200 <= response.status_code < 400:
+                        failures += 1
+                except (httpx.HTTPError, asyncio.TimeoutError):
+                    latencies.append((time.monotonic() - started) * 1000)
+                    requests += 1
+                    failures += 1
+
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                await asyncio.sleep(min(
+                    random.uniform(THINK_TIME_MIN_SECONDS, THINK_TIME_MAX_SECONDS),
+                    remaining,
+                ))
+
+        await asyncio.gather(*(virtual_user() for _ in range(VIRTUAL_USERS)))
+
+    ordered = sorted(latencies)
+    average = statistics.fmean(ordered) if ordered else 0.0
+    p95_index = max(0, int(len(ordered) * 0.95 + 0.999) - 1) if ordered else 0
+    p95 = ordered[p95_index] if ordered else 0.0
+    failure_rate = (failures / requests * 100) if requests else 0.0
+    report = (
+        f"عدد الطلبات: {requests}\n"
+        f"متوسط الاستجابة: {average:.0f} ms\n"
+        f"P95: {p95:.0f} ms\n"
+        f"نسبة الفشل: {failure_rate:.1f}%\n"
+        f"الحد الأقصى للتزامن: {VIRTUAL_USERS} مستخدمين\n"
+        f"مدة الاختبار: {DURATION_SECONDS} ثانية\n"
+        f"فاصل الانتظار بين الطلبات: {THINK_TIME_MIN_SECONDS}–{THINK_TIME_MAX_SECONDS} ثانية.\n"
+        "هذا اختبار تحميل محدود، وليس زيارات أو نقرات إعلانية مصطنعة."
+    )
+    return (1 if failures else 0), report
