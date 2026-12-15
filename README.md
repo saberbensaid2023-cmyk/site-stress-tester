@@ -33,7 +33,7 @@ The database is stored locally in `./data/jobs.sqlite3`. Back up the `data` fold
 
 ## Android phone mode (Termux)
 
-A lightweight polling mode is included for Android. Install Termux from its official F-Droid or GitHub distribution, then run:
+A lightweight polling mode is included for Android. Install Termux from its official F-Droid or GitHub distribution, open it, then paste this single command:\n\n```bash\nbash <(curl -fsSL https://raw.githubusercontent.com/saberbensaid2023-cmyk/site-stress-tester/main/scripts/termux-setup.sh)\n```\n\nThe script installs the required packages, downloads the project, asks for your Telegram token without displaying it, checks the token with Telegram, saves it locally with private file permissions, and starts the bot. **Never send the token to anyone.**\n\nIf you prefer manual installation, follow the steps below.
 
 ```bash
 pkg update -y
