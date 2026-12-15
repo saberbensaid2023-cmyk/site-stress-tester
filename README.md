@@ -1,55 +1,70 @@
 # Site Stress Tester
 
-Telegram bot for permission-based website performance testing. A customer must prove control of a domain with a DNS TXT challenge before the bot can run a test.
+A Telegram bot for small, permission-based website performance checks. The free operating mode runs on a computer you control; it does not require Render, a paid server, proxy services, or a payment card.
 
-## Current implementation
+## Free mode (recommended)
 
-- Telegram webhook commands: `/start`, `/verify`, `/confirm`, `/test`, and `/status`.
-- HTTPS homepage request only.
-- DNS ownership proof and public-address validation.
-- Conservative first-stage k6 profile: **up to 5 virtual users for 70 seconds**, with a random 6–70 second think-time between requests.
-- One Render web service and one local k6 generator.
+The bot uses Telegram long polling, so you do not need a public server or webhook URL. Keep the computer running while you want the bot online.
 
-This is a small validation build. It is **not** a distributed load-testing fleet and must not be marketed as having 10,000, 50,000, or 1,000,000 sessions/IPs.
+1. Install Python 3.12 or newer.
+2. Create a Telegram bot with @BotFather and copy its token.
+3. Download this repository and open a terminal in its folder.
+4. Create a virtual environment and install dependencies:
 
-## Capacity roadmap
+   ```bash
+   python -m venv .venv
+   # Windows:
+   .venv\\Scripts\\activate
+   # macOS / Linux:
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-The long-term planning target is up to **1,000,000 simulated sessions in a 24-hour test window**. This is a target for staged engineering and acceptance testing, not current capacity. Daily session count, concurrent users, arrival rate, request rate, test duration, and unique source IP count are different measurements.
+5. Copy `.env.example` to `.env` and place your bot token in `TELEGRAM_BOT_TOKEN`.
+6. Start the bot:
 
-See [docs/scale-plan.md](docs/scale-plan.md) for the architecture, phased rollout, safeguards, and IP inventory requirements. No large-scale worker fleet or unique-IP pool currently exists.
+   ```bash
+   python -m app.polling
+   ```
+
+7. Open your Telegram bot and send `/start`.
+
+The database is stored locally in `./data/jobs.sqlite3`. Back up the `data` folder if you want to keep verification and test history.
+
+## Bot commands
+
+- `/start` — instructions.
+- `/verify example.com` — create a DNS TXT ownership challenge.
+- `/confirm example.com` — confirm the TXT record.
+- `/test example.com` — run the limited homepage test.
+- `/status` — show the latest result.
+
+## Current test limits
+
+- Maximum 5 concurrent virtual users.
+- Maximum test duration: 70 seconds.
+- Request timeout: 10 seconds.
+- Random wait between requests: 6–70 seconds.
+- Homepage GET requests only; redirects are not followed.
+- No proxy rotation, fabricated visits, live-ad clicks, or artificial paid impressions.
+
+This is a small diagnostic test, not a distributed load-testing platform. It cannot generate 10,000, 100,000, or 1,000,000 real sessions or unique IP addresses. A free local run uses the internet connection and public IP of the computer running it.
 
 ## Advertising tests
 
-The service can measure page performance and load approved sandbox creatives or publisher test-mode ad units. It does not automate clicks or paid impressions on live ads, and it does not fabricate revenue. Revenue comparisons must use real reporting data supplied by the ad platforms.
+The tool can measure homepage availability and response performance. It does not click live ads or create artificial paid impressions. Use the advertising platform's official test mode or sandbox creatives to verify ad rendering.
 
-## Safety and scope
+## Authorization and safety
 
-- Only domains the customer owns or is explicitly authorized in writing to test.
-- DNS ownership proof is required for every domain.
-- No stealth, CAPTCHA bypass, anonymous/residential proxy rotation, or evasion of rate limits.
-- Tests require an agreed target, time window, request rate, concurrency ceiling, and stop conditions.
-- Never run a high-volume test against production without provider approval and monitoring.
-- The current profile remains deliberately small until staging tests and operational safeguards are validated.
+Only test domains you own or have explicit written permission to test. The bot requires a DNS TXT ownership proof. Start with the small built-in profile and monitor the target. Do not run tests against production systems without the hosting provider's approval.
 
-## Deploy
+## Hosting and costs
 
-1. Create a Telegram bot with BotFather; keep its token secret.
-2. Deploy this repository to Render using `render.yaml`.
-3. Set `TELEGRAM_BOT_TOKEN` in Render environment variables.
-4. Set `PUBLIC_BASE_URL` to the deployed HTTPS URL.
-5. Review the Render plan and disk cost before approving deployment.
-6. Check `/health`, then send `/start` to your bot.
+No cloud deployment is required for free mode. Render deployment is intentionally not part of this setup: the existing Render Blueprint was not approved or deployed. Do not approve a paid Render plan if you want to keep the project at zero cost.
 
-## Local development
-
-Python 3.12 and k6 are required.
+## Development tests
 
 ```bash
-cp .env.example .env
 pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 10000
+PYTHONPATH=. pytest -q
 ```
-
-## Current limitations
-
-Single instance, single load generator, no distributed workers, no IP inventory, no billing, and no production-scale validation. The roadmap is a design target, not a claim that the capacity is already available.
