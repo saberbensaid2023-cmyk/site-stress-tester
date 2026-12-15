@@ -29,6 +29,7 @@ async def run() -> None:
             raise RuntimeError("تعذر تفعيل Telegram polling.")
 
         db.init_db()
+        db.mark_interrupted_jobs()
         offset = 0
         log.info("Telegram polling started. Keep this process running.")
 
