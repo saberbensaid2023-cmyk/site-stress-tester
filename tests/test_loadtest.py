@@ -17,3 +17,28 @@ def test_no_ad_click_or_proxy_rotation_code():
     assert "proxy" not in source.lower()
     assert "follow_redirects=False" in source
     assert "stop_event.set()" in source
+
+
+def test_scheduled_runner_has_hard_caps_and_no_proxy():
+    from app import scheduled_load
+    assert scheduled_load.MAX_OPERATIONS == 100_000
+    assert scheduled_load.MAX_HOURS == 24
+    source = open("app/scheduled_load.py", encoding="utf-8").read().lower()
+    assert "proxy" not in source
+    assert "follow_redirects=false" in source
+    assert "stop_statuses" in source
+
+
+def test_scheduled_runner_rejects_out_of_range_plan():
+    import asyncio
+    from app.scheduled_load import run_scheduled_test
+
+    async def check():
+        event = asyncio.Event()
+        try:
+            await run_scheduled_test("https://example.com/", 100_001, 24, event)
+        except ValueError:
+            return
+        raise AssertionError("Expected operation cap to be enforced")
+
+    asyncio.run(check())
