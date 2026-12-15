@@ -8,6 +8,9 @@ from .config import settings
 from .phone_bot import handle_update
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+# HTTPX logs request URLs containing the Telegram bot token; never print them.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 log = logging.getLogger("site-stress-tester")
 
 
