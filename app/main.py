@@ -31,7 +31,7 @@ async def handle_update(update: dict):
     if command == "/start":
         await telegram_send(chat_id, "بوت اختبار حمل محدود للمواقع التي تملكها أو لديك إذن مكتوب لاختبارها.\n"
             "/verify example.com — إنشاء رمز DNS\n/confirm example.com — تأكيد الملكية\n"
-            "/test example.com — طلب واحد/ثانية لمدة دقيقة\n/status — آخر نتيجة")
+            "/test example.com — اختبار محدود لمدة 70 ثانية\n/status — آخر نتيجة")
     elif command == "/verify" and len(parts) == 2:
         try:
             domain = normalize_domain(parts[1])
@@ -69,7 +69,7 @@ async def handle_update(update: dict):
             running_chats.add(chat_id)
             job_id = secrets.token_hex(8)
             db.create_job(job_id, chat_id, domain)
-            await telegram_send(chat_id, "بدأ اختبار محدود: طلب واحد في الثانية لمدة 60 ثانية. سأرسل التقرير بعد الانتهاء.")
+            await telegram_send(chat_id, "بدأ اختبار محدود: حتى 5 مستخدمين متزامنين لمدة 70 ثانية، مع انتظار عشوائي 6–70 ثانية بين الطلبات. سأرسل التقرير بعد الانتهاء.")
             asyncio.create_task(run_and_report(job_id, chat_id, domain))
         except Exception as exc:
             await telegram_send(chat_id, str(exc))
